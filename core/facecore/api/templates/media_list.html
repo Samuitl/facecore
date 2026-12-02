@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Medien{% endblock %}
+{% block content %}
+<h1>Medien</h1>
+<p class="filters">
+  {% for s, label in [('', 'alle'), ('queued', 'wartend'), ('processing', 'in Arbeit'), ('done', 'fertig'), ('error', 'Fehler')] %}
+  <a href="/media?status={{ s }}" class="{{ 'active' if s == status }}">{{ label }}</a>{% endfor %}
+</p>
+<div class="grid">
+  {% for m in rows %}
+  <a class="tile" href="/media/{{ m.id }}">
+    <img src="/files/media/{{ m.id }}" loading="lazy" alt="">
+    <span><span class="status {{ m.status }}">{{ m.status }}</span> #{{ m.id }} · {{ m.faces }} Gesichter</span>
+    <small>{{ (m.caption or '')[:80] }}</small>
+  </a>
+  {% else %}<p class="muted">Keine Medien.</p>{% endfor %}
+</div>
+<p class="pager">
+  {% if page > 0 %}<a href="/media?status={{ status }}&page={{ page - 1 }}">← zurück</a>{% endif %}
+  {% if rows|length == page_size %}<a href="/media?status={{ status }}&page={{ page + 1 }}">weiter →</a>{% endif %}
+</p>
+{% endblock %}

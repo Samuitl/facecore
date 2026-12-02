@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Einwilligungen{% endblock %}
+{% block content %}
+<h1>Einwilligungen</h1>
+{% if revoked %}<p class="card warn">Widerruf ausgeführt: {{ revoked.media }} Medien und {{ revoked.persons }} Personen samt Gesichtern und Informationen gelöscht.</p>{% endif %}
+<form method="post" class="card form">
+  <div class="row">
+    <label>Person / Kennung <input name="subject" required></label>
+    <label>Umfang <input name="scope" placeholder="Bilder, Wohnort …"></label>
+    <label>Dokument <input name="document_ref" placeholder="Ablageort der unterschriebenen Einwilligung"></label>
+  </div>
+  <button>Einwilligung erfassen</button>
+</form>
+<table>
+  <tr><th>#</th><th>Person</th><th>Umfang</th><th>Dokument</th><th>erteilt</th><th>Personen</th><th>Medien</th><th></th></tr>
+  {% for c in rows %}
+  <tr><td>{{ c.id }}</td><td>{{ c.subject }}</td><td>{{ c.scope or '' }}</td><td>{{ c.document_ref or '' }}</td>
+    <td>{{ c.granted_at.strftime('%d.%m.%Y') }}</td><td>{{ c.persons }}</td><td>{{ c.media }}</td>
+    <td><form method="post" action="/consents/{{ c.id }}/revoke"><button class="danger small"
+      onclick="return confirm('Widerruf: Alle Bilder, Personen, Gesichter und Infos dieser Einwilligung werden endgültig gelöscht. Fortfahren?')">Widerrufen</button></form></td></tr>
+  {% else %}<tr><td colspan="8" class="muted">Keine Einwilligungen erfasst.</td></tr>{% endfor %}
+</table>
+{% endblock %}

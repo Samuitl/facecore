@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Übersicht{% endblock %}
+{% block content %}
+<h1>Übersicht</h1>
+<div class="stats">
+  <div><b>{{ stats.media.values()|sum }}</b><span>Medien</span></div>
+  <div><b>{{ stats.media.get('queued', 0) + stats.media.get('processing', 0) }}</b><span>in Arbeit</span></div>
+  <div><b>{{ stats.media.get('error', 0) }}</b><span>Fehler</span></div>
+  <div><b>{{ stats.faces }}</b><span>Gesichter</span></div>
+  <div><b>{{ stats.assigned }}</b><span>zugeordnet ({{ stats.confirmed }} bestätigt)</span></div>
+  <div><b>{{ stats.persons }}</b><span>Personen</span></div>
+  <div><a href="/review"><b>{{ stats.review }}</b><span>offene Reviews</span></a></div>
+</div>
+<h2>Zuletzt eingegangen</h2>
+<table>
+  <tr><th>ID</th><th>Status</th><th>Bildunterschrift</th><th>Eingang</th></tr>
+  {% for m in recent %}
+  <tr><td><a href="/media/{{ m.id }}">{{ m.id }}</a></td><td><span class="status {{ m.status }}">{{ m.status }}</span></td>
+      <td>{{ (m.caption or '')[:120] }}</td><td>{{ m.created_at.strftime('%d.%m.%Y %H:%M') }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Noch keine Medien. <a href="/upload">Jetzt hochladen</a>.</td></tr>{% endfor %}
+</table>
+{% endblock %}

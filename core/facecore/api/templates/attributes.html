@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Attribute{% endblock %}
+{% block content %}
+<h1>Attribut-Definitionen</h1>
+<p class="muted">Welche Informationen zu Personen gespeichert werden können. Neue Felder lassen sich jederzeit anlegen.</p>
+<table>
+  <tr><th>Schlüssel</th><th>Bezeichnung</th><th>Typ</th><th>Eigenschaften</th><th>Sensibilität</th><th>Verwendet</th></tr>
+  {% for d in defs %}
+  <tr><td><code>{{ d.key }}</code></td><td>{{ d.label }}</td><td>{{ d.type }}</td>
+    <td>{% if d.multi_valued %}{{ badge('mehrwertig') }}{% endif %}{% if d.time_bound %}{{ badge('zeitbezogen') }}{% endif %}{% if d.validation %}{{ badge('Muster') }}{% endif %}</td>
+    <td>{{ d.sensitivity }}</td><td>{{ d.used }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Neues Feld / Feld ändern</h2>
+<form method="post" action="/attributes" class="card form" id="new">
+  <div class="row">
+    <label>Schlüssel <input name="key" required placeholder="plz, konfession …"></label>
+    <label>Bezeichnung <input name="label"></label>
+    <label>Typ <select name="type">{% for t in ['string', 'number', 'date', 'place', 'url', 'person_ref'] %}<option>{{ t }}</option>{% endfor %}</select></label>
+    <label>Sensibilität <select name="sensitivity"><option>normal</option><option>personal</option><option>sensitive</option></select></label>
+  </div>
+  <div class="row">
+    <label class="check"><input type="checkbox" name="multi_valued" value="1"> mehrere Werte möglich</label>
+    <label class="check"><input type="checkbox" name="time_bound" value="1"> mit Gültigkeitszeitraum</label>
+    <label>Prüfmuster (Regex, optional) <input name="pattern" placeholder="^[0-9]{4,5}$"></label>
+  </div>
+  <button>Speichern</button>
+</form>
+
+<h2>Quarantäne</h2>
+<p class="muted">Werte, die Connectoren oder Importe zu unbekannten Feldern geliefert haben (oder die die Prüfung nicht bestanden).
+  Wird ein Feld mit diesem Schlüssel angelegt, werden die Werte automatisch übernommen.</p>
+<table>
+  <tr><th>Schlüssel</th><th>Anzahl</th><th>Beispiele</th><th>Grund</th><th></th></tr>
+  {% for q in quarantine %}
+  <tr><td><code>{{ q.key }}</code></td><td>{{ q.n }}</td><td class="small">{{ q.examples|tojson_pretty }}</td><td class="small">{{ q.reason }}</td>
+    <td class="actions">
+      <button class="small" onclick="document.querySelector('#new [name=key]').value={{ q.key|tojson }};document.querySelector('#new [name=label]').focus()">Feld anlegen</button>
+      <form method="post" action="/attributes/quarantine/{{ q.key }}/discard"><button class="danger small" onclick="return confirm('Alle Werte dieses Schlüssels verwerfen?')">Verwerfen</button></form>
+    </td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Leer.</td></tr>{% endfor %}
+</table>
+{% endblock %}

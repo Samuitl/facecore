@@ -1,0 +1,93 @@
+name: facecore
+
+x-core-env: &core-env
+  DATABASE_URL: postgresql://facecore:${POSTGRES_PASSWORD:-facecore}@db:5432/facecore
+  REDIS_URL: redis://redis:6379/0
+  FACE_SERVICE_URL: http://face-service:8000
+  OLLAMA_URL: http://ollama:11434
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+  STORAGE_ROOT: /data/storage
+  DASHBOARD_USER: ${DASHBOARD_USER:-admin}
+  DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-change-me}
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: facecore
+      POSTGRES_USER: facecore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-facecore}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U facecore -d facecore"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+  face-service:
+    build:
+      context: ./face-service
+      args:
+        # Für Intel-CPUs: onnxruntime-openvino (schneller). Fallback: onnxruntime
+        ORT_PACKAGE: ${ORT_PACKAGE:-onnxruntime-openvino}
+    environment:
+      FACE_MODEL: ${FACE_MODEL:-buffalo_l}
+      DET_SIZE: ${DET_SIZE:-640}
+      ORT_PROVIDERS: ${ORT_PROVIDERS:-OpenVINOExecutionProvider,CPUExecutionProvider}
+    volumes:
+      - models:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 60
+      start_period: 60s
+    restart: unless-stopped
+
+  api:
+    build: ./core
+    command: uvicorn facecore.api.main:app --host 0.0.0.0 --port 8080
+    env_file:
+      - path: .env
+        required: false
+    environment: *core-env
+    volumes:
+      - storage:/data/storage
+    ports:
+      - "8080:8080"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+
+  worker:
+    build: ./core
+    command: rq worker media --url redis://redis:6379/0 --with-scheduler
+    env_file:
+      - path: .env
+        required: false
+    environment: *core-env
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+      face-service: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  storage:
+  models:
+  ollama:

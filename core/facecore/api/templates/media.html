@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import person_picker, face_img, badge %}
+{% block title %}Medium {{ m.id }}{% endblock %}
+{% block content %}
+<h1>Medium #{{ m.id }} <span class="status {{ m.status }}">{{ m.status }}</span></h1>
+{% if m.error %}<p class="err">Fehler: {{ m.error }}</p>{% endif %}
+<div class="split">
+  <div class="photo">
+    <img src="/files/media/{{ m.id }}" alt="">
+    {% if m.width %}{% for f in faces %}
+      <a href="#face-{{ f.id }}" class="box {{ 'confirmed' if f.confirmed else ('assigned' if f.person_id else '') }} {{ '' if f.usable else 'unusable' }}"
+         style="left:{{ f.bbox[0] / m.width * 100 }}%;top:{{ f.bbox[1] / m.height * 100 }}%;width:{{ (f.bbox[2] - f.bbox[0]) / m.width * 100 }}%;height:{{ (f.bbox[3] - f.bbox[1]) / m.height * 100 }}%">
+        <span>{{ f.display_name or loop.index }}</span></a>
+    {% endfor %}{% endif %}
+  </div>
+  <div class="meta card">
+    <dl>
+      <dt>Quelle</dt><dd>{{ m.source_key }}{% if m.source_url %} · <a href="{{ m.source_url }}" target="_blank" rel="noopener">Original</a>{% endif %}</dd>
+      {% if m.license %}<dt>Lizenz</dt><dd>{{ m.license }}</dd>{% endif %}
+      <dt>Datum / Ort</dt><dd>{{ m.taken_raw or '–' }} · {{ m.place or '–' }}</dd>
+      <dt>Grundlage</dt><dd>{{ m.basis }}{% if m.consent_id %} (Einwilligung #{{ m.consent_id }}){% endif %}</dd>
+      {% if structured %}<dt>Hinweise vom Connector</dt><dd>{% for h in structured %}{{ h.raw_name }}{% if h.position is not none %} (R{{ h.row_idx or 0 }}/P{{ h.position }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}</dd>{% endif %}
+    </dl>
+    <form method="post" action="/media/{{ m.id }}/caption" class="form">
+      <label>Bildunterschrift <textarea name="caption" rows="3">{{ m.caption or '' }}</textarea></label>
+      <label class="check"><input type="checkbox" name="reprocess" value="1" checked> danach neu verarbeiten</label>
+      <button type="submit" class="secondary small">Speichern</button>
+    </form>
+    {% if hints %}
+    <h3>Hint-Resolver</h3>
+    <p>Layout: {{ badge(hints.layout) }} Methode: {{ badge(hints.method) }}
+      {% if hints.needs_review %}{{ badge('Review nötig', 'warn') }}{% endif %}</p>
+    {% set res = hints.raw.resolved %}
+    {% if res.persons %}<ol>{% for p in res.persons %}
+      <li>{{ p.raw_name }}{% if p.row is not none %} <span class="muted">Reihe {{ p.row }}, Platz {{ p.position }}</span>{% endif %}
+        {% if p.person_id %}→ <a href="/persons/{{ p.person_id }}">#{{ p.person_id }}</a>{% endif %} <span class="muted">({{ p.source }})</span></li>
+    {% endfor %}</ol>{% endif %}
+    {% if hints.unplaced %}<p class="muted">Nicht abgebildet: {{ hints.unplaced|join(', ') }}</p>{% endif %}
+    {% if hints.problems %}<p class="warn">Probleme: {{ hints.problems|join(', ') }}</p>{% endif %}
+    {% endif %}
+    <div class="actions">
+      <form method="post" action="/media/{{ m.id }}/reprocess"><button class="secondary small" onclick="return confirm('Neu verarbeiten? Bestehende Zuordnungen dieses Bildes werden ersetzt.')">Neu verarbeiten</button></form>
+      <form method="post" action="/media/{{ m.id }}/delete"><button class="danger small" onclick="return confirm('Medium samt Gesichtern endgültig löschen?')">Löschen</button></form>
+    </div>
+    {% if reviews %}<p><a href="/review">{{ reviews|length }} offene Review-Einträge zu diesem Bild</a></p>{% endif %}
+  </div>
+</div>
+
+<h2>Gesichter ({{ faces|length }})</h2>
+<div class="faces">
+{% for f in faces %}
+  <div class="facecard card" id="face-{{ f.id }}">
+    {{ face_img(f.id) }}
+    <div>
+      <b>#{{ loop.index }}</b>
+      {% if f.person_id %}<a href="/persons/{{ f.person_id }}">{{ f.display_name }}</a>
+        {{ badge(f.method) }} {{ badge('%.2f'|format(f.confidence)) }}
+        {% if f.confirmed %}{{ badge('bestätigt', 'ok') }}{% endif %}
+      {% else %}<span class="muted">nicht zugeordnet</span>{% endif %}
+      <div class="muted small">Qualität {{ '%.2f'|format(f.quality) }}{% if not f.usable %} · nicht als Referenz geeignet{% endif %} · {{ f.face_px }} px</div>
+      <div class="actions">
+        {% if f.person_id and not f.confirmed %}<form method="post" action="/faces/{{ f.id }}/confirm"><button class="small">Bestätigen</button></form>{% endif %}
+        {% if f.person_id %}<form method="post" action="/faces/{{ f.id }}/unassign"><button class="secondary small">Zuordnung lösen</button></form>{% endif %}
+      </div>
+      {{ person_picker('/faces/%d/assign'|format(f.id)) }}
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Import{% endblock %}
+{% block content %}
+<h1>Personen-Infos importieren (CSV)</h1>
+{% if step == 1 %}
+<form method="post" enctype="multipart/form-data" class="card form">
+  <input type="hidden" name="step" value="1">
+  <p class="muted">Erste Zeile = Spaltennamen. Trennzeichen Komma, Semikolon oder Tab. Eine Spalte muss die Person identifizieren (ID, Wikidata-ID oder Name).</p>
+  <label>CSV-Datei <input type="file" name="file" accept=".csv,text/csv" required></label>
+  <button>Weiter zur Zuordnung</button>
+</form>
+{% elif step == 2 %}
+<form method="post" class="card form">
+  <input type="hidden" name="step" value="2">
+  <textarea name="csv_text" hidden>{{ csv_text }}</textarea>
+  <p>{{ total }} Zeilen erkannt.</p>
+  <div class="row">
+    <label>Spalte zur Identifikation <select name="id_column">{% for c in columns %}<option>{{ c }}</option>{% endfor %}</select></label>
+    <label>enthält <select name="id_kind"><option value="name">Namen</option><option value="person_id">facecore-ID</option><option value="wikidata_id">Wikidata-ID</option></select></label>
+    <label>Quellenname <input name="source_name" placeholder="z. B. vereinsregister-2026"></label>
+  </div>
+  <h3>Spalten zuordnen</h3>
+  <table>
+    {% for c in columns %}<tr><td><code>{{ c }}</code></td><td><select name="map__{{ c }}"><option value="">– ignorieren –</option>
+      {% for d in defs %}<option value="{{ d.key }}" {{ 'selected' if d.key == c|lower }}>{{ d.label }}</option>{% endfor %}
+      <option value="{{ c|lower }}">als neues Feld „{{ c|lower }}“ (Quarantäne)</option></select></td></tr>{% endfor %}
+  </table>
+  <h3>Vorschau</h3>
+  <div class="scroll"><table>
+    <tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr>
+    {% for r in preview %}<tr>{% for c in columns %}<td>{{ r[c] }}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  <button>Importieren</button>
+</form>
+{% else %}
+<div class="card">
+  <p>{{ summary.ok }} Personen aktualisiert, davon {{ summary.created }} neu angelegt.<br>
+     {{ summary.facts }} Informationen gespeichert, {{ summary.quarantined }} in Quarantäne, {{ summary.review }} mehrdeutig (→ <a href="/review?kind=person_ambiguous">Review</a>).</p>
+  {% if summary.errors %}<ul class="err">{% for e in summary.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <a href="/import">Weitere Datei importieren</a>
+</div>
+{% endif %}
+{% endblock %}

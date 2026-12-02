@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import person_picker, face_img, badge %}
+{% block title %}Review{% endblock %}
+{% block content %}
+<h1>Review-Queue</h1>
+{% set labels = {'assign_face': 'Unsichere Zuordnung', 'suggestion': 'Wiedererkennung prüfen', 'hint_unmatched': 'Name ohne Gesicht',
+                 'hint_problem': 'Problem mit Bildunterschrift', 'name_ambiguous': 'Ähnliche Namen', 'person_ambiguous': 'Personendaten mehrdeutig'} %}
+<p class="filters"><a href="/review" class="{{ 'active' if not kind }}">alle</a>
+  {% for c in counts %}<a href="/review?kind={{ c.kind }}" class="{{ 'active' if c.kind == kind }}">{{ labels.get(c.kind, c.kind) }} ({{ c.n }})</a>{% endfor %}</p>
+
+{% for it in items %}
+{% set pl = it.payload %}
+<div class="card review">
+  <div class="review-head">{{ badge(labels.get(it.kind, it.kind)) }}
+    {% if it.media_id %}<a href="/media/{{ it.media_id }}">Medium #{{ it.media_id }}</a>{% endif %}
+    <form method="post" action="/review/{{ it.id }}" class="inline"><button name="action" value="dismiss" class="secondary small">Verwerfen</button></form>
+  </div>
+
+  {% if it.kind == 'assign_face' %}
+    <div class="facecard">{{ face_img(it.face_id, 120) }}
+      <div>
+        <p>Vorschlag: <a href="/persons/{{ pl.person_id }}">{{ pl.name }}</a> {{ badge(pl.method) }}
+          {% if pl.reason %}{{ badge(pl.reason, 'warn') }}{% endif %}</p>
+        <div class="actions">
+          <form method="post" action="/faces/{{ it.face_id }}/confirm"><button class="small">Bestätigen</button></form>
+          <form method="post" action="/faces/{{ it.face_id }}/unassign"><button class="secondary small">Ablehnen</button></form>
+        </div>
+        <p class="muted small">Andere Person:</p>
+        {{ person_picker('/faces/%d/assign'|format(it.face_id)) }}
+      </div>
+    </div>
+
+  {% elif it.kind == 'suggestion' %}
+    <div class="facecard">{{ face_img(it.face_id, 120) }}
+      <div>
+        <form method="post" action="/review/{{ it.id }}">
+          <input type="hidden" name="action" value="assign_face"><input type="hidden" name="face_id" value="{{ it.face_id }}">
+          {% for c in pl.candidates %}<button name="person_id" value="{{ c.person_id }}" class="chip">{{ c.display_name }} · {{ '%.2f'|format(c.sim) }}</button>{% endfor %}
+        </form>
+        <p class="muted small">Jemand anderes:</p>
+        {{ person_picker('/faces/%d/assign'|format(it.face_id)) }}
+      </div>
+    </div>
+
+  {% elif it.kind == 'hint_unmatched' %}
+    <p>„{{ pl.name }}“ wird in der Bildunterschrift genannt, konnte aber keinem Gesicht sicher zugeordnet werden. Welches Gesicht ist es?</p>
+    <form method="post" action="/review/{{ it.id }}" class="faces">
+      <input type="hidden" name="action" value="assign_face"><input type="hidden" name="person_id" value="{{ pl.person_id or '' }}">
+      {% for fid in pl.candidate_face_ids %}<button name="face_id" value="{{ fid }}" class="facebtn">{{ face_img(fid) }}</button>{% else %}<span class="muted">Keine freien Gesichter im Bild.</span>{% endfor %}
+    </form>
+
+  {% elif it.kind == 'hint_problem' %}
+    <p>Layout {{ badge(pl.layout) }} – {{ pl.problems|join(', ') }}</p>
+    <p class="muted">Bildunterschrift im Medium prüfen und ggf. korrigieren.</p>
+
+  {% elif it.kind == 'name_ambiguous' %}
+    <p>„{{ pl.name }}“ wurde als <a href="/persons/{{ pl.person_id }}">#{{ pl.person_id }}</a> angelegt. Ähnliche Personen:</p>
+    {% for sid in pl.similar_person_ids %}
+      <form method="post" action="/review/{{ it.id }}" class="inline">
+        <input type="hidden" name="action" value="merge"><input type="hidden" name="source" value="{{ pl.person_id }}"><input type="hidden" name="target" value="{{ sid }}">
+        <button class="small">Zusammenführen mit {{ names.get(sid, '#' ~ sid) }}</button></form>
+    {% endfor %}
+    <form method="post" action="/review/{{ it.id }}" class="inline"><button name="action" value="distinct" class="secondary small">Sind verschiedene Personen</button></form>
+
+  {% elif it.kind == 'person_ambiguous' %}
+    <p>Personendaten für „{{ pl['update']['person']['name'] }}“ ({{ pl.source }}) passen zu mehreren Personen:</p>
+    <form method="post" action="/review/{{ it.id }}">
+      <input type="hidden" name="action" value="apply_update">
+      {% for cid in pl.candidates %}<button name="person_id" value="{{ cid }}" class="chip">{{ names.get(cid, '#' ~ cid) }}</button>{% endfor %}
+      <button class="secondary small">Neue Person anlegen</button>
+    </form>
+    <pre>{{ pl['update']['facts']|tojson_pretty }}</pre>
+  {% else %}
+    <pre>{{ pl|tojson_pretty }}</pre>
+  {% endif %}
+</div>
+{% else %}<p class="muted">Nichts zu prüfen.</p>{% endfor %}
+{% endblock %}

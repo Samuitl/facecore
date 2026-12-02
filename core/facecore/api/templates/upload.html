@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<h1>Bilder hochladen</h1>
+{% if results %}
+<div class="card">
+  <h3>Ergebnis</h3>
+  <ul>{% for r in results %}
+    <li>{{ r.file }}: {% if r.error %}<span class="err">{{ r.error }}</span>
+      {% elif r.duplicate %}bereits vorhanden → <a href="/media/{{ r.media_id }}">Medium {{ r.media_id }}</a>
+      {% else %}eingereiht → <a href="/media/{{ r.media_id }}">Medium {{ r.media_id }}</a>{% endif %}</li>
+  {% endfor %}</ul>
+</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="card form">
+  <label>Bilder <input type="file" name="files" accept="image/*" multiple required></label>
+  <label>Bildunterschrift <textarea name="caption" rows="3" placeholder="z. B. Sitzend v.l.n.r.: Anna Huber, Karl Huber; stehend: …"></textarea></label>
+  <label>Abgebildete Personen <span class="muted">(optional, eine pro Zeile; ohne Reihenfolge)</span>
+    <textarea name="names" rows="3"></textarea></label>
+  <div class="row">
+    <label>Datum <input name="date" placeholder="1905, um 1900 …"></label>
+    <label>Ort <input name="place"></label>
+  </div>
+  <div class="row">
+    <label>Rechtsgrundlage
+      <select name="basis"><option value="historical">historisch</option><option value="consent">Einwilligung</option><option value="other">sonstige</option></select></label>
+    <label>Einwilligung
+      <select name="consent_id"><option value="">–</option>{% for c in consents %}<option value="{{ c.id }}">#{{ c.id }} {{ c.subject }}</option>{% endfor %}</select></label>
+  </div>
+  <label class="check"><input type="checkbox" name="ocr" value="1"> Namen im Bild per OCR suchen</label>
+  <p class="muted">Gleiche Angaben gelten für alle ausgewählten Dateien.</p>
+  <button type="submit">Hochladen</button>
+</form>
+{% endblock %}

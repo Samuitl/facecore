@@ -1,0 +1,16 @@
+{% macro person_picker(action, hidden={}, create=True) %}
+<form method="post" action="{{ action }}" class="picker">
+  {% for k, v in hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <input type="text" name="q" placeholder="Person suchen …" autocomplete="off"
+         onkeydown="return event.key !== 'Enter'"
+         hx-get="/ui/person-suggest" hx-trigger="keyup changed delay:300ms" hx-target="next .sugg">
+  <div class="sugg"></div>
+  {% if create %}<button type="submit" name="create" value="1" class="secondary small">Als neue Person anlegen</button>{% endif %}
+</form>
+{% endmacro %}
+
+{% macro face_img(face_id, size=96) %}
+<img class="face" src="/files/face/{{ face_id }}" width="{{ size }}" height="{{ size }}" loading="lazy" alt="Gesicht {{ face_id }}">
+{% endmacro %}
+
+{% macro badge(text, kind="") %}<span class="badge {{ kind }}">{{ text }}</span>{% endmacro %}

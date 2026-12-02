@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Quellen{% endblock %}
+{% block content %}
+<h1>Quellen & API-Keys</h1>
+{% if token %}
+<div class="card warn">
+  <p>API-Key für <code>{{ token_key }}</code> – wird nur jetzt angezeigt:</p>
+  <pre>{{ token }}</pre>
+</div>
+{% endif %}
+<form method="post" class="card form">
+  <div class="row">
+    <label>Schlüssel <input name="key" required placeholder="scraper:archiv-beispiel.at"></label>
+    <label>Art <select name="kind"><option>scraper</option><option>api</option><option>folder</option><option>video</option></select></label>
+    <label>Beschreibung <input name="description"></label>
+  </div>
+  <p class="muted small">Für einen bestehenden Schlüssel wird ein neuer API-Key erzeugt; der alte wird ungültig.</p>
+  <button>API-Key erzeugen</button>
+</form>
+<table>
+  <tr><th>#</th><th>Schlüssel</th><th>Art</th><th>Beschreibung</th><th>API-Key</th><th>Medien</th></tr>
+  {% for s in rows %}<tr><td>{{ s.id }}</td><td><code>{{ s.key }}</code></td><td>{{ s.kind }}</td><td>{{ s.description or '' }}</td>
+    <td>{{ 'ja' if s.has_key else '–' }}</td><td>{{ s.media }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

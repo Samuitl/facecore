@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Suche{% endblock %}
+{% block content %}
+<h1>Suche per Bild</h1>
+<form method="post" enctype="multipart/form-data" class="card form">
+  <label>Bild mit Gesicht(ern) <input type="file" name="file" accept="image/*" required></label>
+  <p class="muted small">Das Bild wird nur analysiert, nicht gespeichert.</p>
+  <button>Suchen</button>
+</form>
+{% if result %}
+  {% for f in result.faces %}
+  <div class="card">
+    <h3>Gesicht {{ loop.index }} <span class="muted small">Box {{ f.bbox|map('int')|join(', ') }}</span></h3>
+    {% for c in f.candidates %}
+      <a class="chip" href="/persons/{{ c.person_id }}">{{ c.display_name }} · {{ '%.2f'|format(c.sim) }} ({{ c.hits }} Treffer)</a>
+    {% else %}<span class="muted">Keine ähnlichen Personen gefunden.</span>{% endfor %}
+  </div>
+  {% else %}<p class="muted">Kein Gesicht erkannt.</p>{% endfor %}
+{% endif %}
+{% endblock %}

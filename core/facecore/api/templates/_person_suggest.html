@@ -1,0 +1,2 @@
+{% for r in rows %}<button type="submit" name="person_id" value="{{ r.id }}" class="chip">{{ r.display_name }}{% if r.status == 'provisional' %} <span class="muted">(vorläufig)</span>{% endif %}</button>{% endfor %}
+{% if q|length >= 2 and not rows %}<span class="muted">Keine Treffer</span>{% endif %}

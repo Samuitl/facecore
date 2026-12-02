@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import face_img, badge %}
+{% block title %}Personen{% endblock %}
+{% block content %}
+<h1>Personen</h1>
+<div class="row">
+  <form method="get" class="inline"><input name="q" value="{{ q }}" placeholder="Name suchen …"> <button class="small">Suchen</button></form>
+  <form method="post" action="/persons/new" class="inline"><input name="name" placeholder="Neue Person"> <button class="secondary small">Anlegen</button></form>
+</div>
+<div class="grid persons">
+{% for p in rows %}
+  <a class="tile" href="/persons/{{ p.id }}">
+    {% if p.thumb %}{{ face_img(p.thumb, 120) }}{% else %}<div class="noface">?</div>{% endif %}
+    <span>{{ p.display_name }}</span>
+    <small>{{ p.faces }} Gesichter · {{ p.confirmed }} bestätigt{% if p.status == 'provisional' %} · vorläufig{% endif %}</small>
+  </a>
+{% else %}<p class="muted">Keine Personen gefunden.</p>{% endfor %}
+</div>
+{% if not q %}<p class="pager">
+  {% if page > 0 %}<a href="/persons?page={{ page - 1 }}">← zurück</a>{% endif %}
+  {% if rows|length == page_size %}<a href="/persons?page={{ page + 1 }}">weiter →</a>{% endif %}
+</p>{% endif %}
+{% endblock %}

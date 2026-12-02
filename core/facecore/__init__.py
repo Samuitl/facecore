@@ -1,0 +1,1 @@
+"""facecore – Kern des Gesichtserkennungssystems."""

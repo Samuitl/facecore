@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_macros.html" import person_picker, face_img, badge %}
+{% block title %}{{ p.display_name }}{% endblock %}
+{% block content %}
+<h1>{{ p.display_name }} {% if p.status == 'provisional' %}{{ badge('vorläufig', 'warn') }}{% endif %}
+  {% if p.consent_id %}{{ badge('Einwilligung #' ~ p.consent_id, 'ok') }}{% endif %}</h1>
+<div class="split">
+  <div>
+    <h2>Gesichter ({{ faces|length }})</h2>
+    <div class="faces">
+    {% for f in faces %}
+      <div class="facecard small">
+        <a href="/media/{{ f.media_id }}#face-{{ f.id }}">{{ face_img(f.id) }}</a>
+        <div>{% if f.confirmed %}{{ badge('bestätigt', 'ok') }}{% else %}{{ badge(f.method) }} {{ '%.2f'|format(f.confidence) }}{% endif %}
+          <div class="muted small">{{ f.taken_raw or '' }}</div>
+          <div class="actions">
+          {% if not f.confirmed %}<form method="post" action="/faces/{{ f.id }}/confirm"><button class="small">✓</button></form>{% endif %}
+          <form method="post" action="/faces/{{ f.id }}/unassign"><button class="secondary small" title="Zuordnung lösen">✕</button></form>
+          </div>
+        </div>
+      </div>
+    {% else %}<p class="muted">Noch keine Gesichter zugeordnet.</p>{% endfor %}
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h3>Stammdaten</h3>
+      <form method="post" action="/persons/{{ p.id }}/edit" class="form">
+        <label>Name <input name="display_name" value="{{ p.display_name }}"></label>
+        <label>Status <select name="status">
+          <option value="provisional" {{ 'selected' if p.status == 'provisional' }}>vorläufig</option>
+          <option value="confirmed" {{ 'selected' if p.status == 'confirmed' }}>bestätigt</option></select></label>
+        <label>Notizen <textarea name="notes" rows="2">{{ p.notes or '' }}</textarea></label>
+        <label>Weiterer Name / Alias <input name="alias" placeholder="z. B. Mädchenname"></label>
+        <button class="small">Speichern</button>
+      </form>
+      <p class="muted small">Aliase: {{ aliases|map(attribute='alias')|join(', ') }}</p>
+    </div>
+
+    <div class="card">
+      <h3>Informationen</h3>
+      <table class="facts">
+        {% for f in facts %}
+        <tr class="{{ '' if f.preferred else 'muted' }}">
+          <td>{{ f.label }}{% if f.sensitivity != 'normal' %} {{ badge(f.sensitivity, 'warn') }}{% endif %}</td>
+          <td>{% if f.value is mapping %}{{ f.value.raw or f.value.name or f.value }}{% if f.value.plz %} <span class="muted">({{ f.value.plz }} · {{ f.value.ort }})</span>{% endif %}{% else %}{{ f.value }}{% endif %}
+            {% if f.valid_from or f.valid_to %}<span class="muted"> {{ f.valid_from or '?' }}–{{ f.valid_to or '' }}</span>{% endif %}</td>
+          <td class="muted small">{% if f.source_url %}<a href="{{ f.source_url }}" target="_blank" rel="noopener">{{ f.source }}</a>{% else %}{{ f.source }}{% endif %}</td>
+          <td class="actions">
+            {% if not f.preferred %}<form method="post" action="/facts/{{ f.id }}/prefer"><button class="secondary small" title="Als bevorzugt markieren">★</button></form>{% endif %}
+            <form method="post" action="/facts/{{ f.id }}/delete"><button class="secondary small" title="Löschen">✕</button></form>
+          </td>
+        </tr>
+        {% else %}<tr><td class="muted">Keine Informationen.</td></tr>{% endfor %}
+      </table>
+      <form method="post" action="/persons/{{ p.id }}/facts" class="form">
+        <div class="row">
+          <label>Feld <select name="key">{% for d in defs %}<option value="{{ d.key }}">{{ d.label }}</option>{% endfor %}</select></label>
+          <label>Wert <input name="value" required placeholder="z. B. 1010 Wien"></label>
+        </div>
+        <div class="row">
+          <label>gültig von <input name="valid_from" placeholder="1890"></label>
+          <label>bis <input name="valid_to"></label>
+          <label>Quelle (URL) <input name="source_url"></label>
+        </div>
+        <button class="small">Hinzufügen</button>
+      </form>
+      {% if quarantined %}<p class="warn small">{{ quarantined|length }} Werte in Quarantäne (unbekannte Felder) – siehe <a href="/attributes">Attribute</a>.</p>{% endif %}
+    </div>
+
+    <div class="card">
+      <h3>Zusammenführen</h3>
+      <p class="muted small">Diese Person in eine andere überführen (Gesichter, Infos und Aliase wandern mit).</p>
+      {{ person_picker('/persons/%d/merge'|format(p.id), create=False) }}
+    </div>
+    <form method="post" action="/persons/{{ p.id }}/delete">
+      <button class="danger small" onclick="return confirm('Person mit allen Zuordnungen und Informationen endgültig löschen?')">Person löschen</button></form>
+  </div>
+</div>
+{% endblock %}
